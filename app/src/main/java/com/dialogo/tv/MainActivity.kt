@@ -1,0 +1,129 @@
+package com.dialogo.tv
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
+
+class MainActivity : Activity() {
+
+    private lateinit var voiceLabel: TextView
+    private lateinit var gainLabel: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#1B2A49"))
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(80), dp(40), dp(80), dp(40))
+        }
+
+        root.addView(text("Diálogo TV", 34f, bold = true))
+        root.addView(text("Refuerza las voces y sube el volumen de Netflix y de todo el sistema", 18f))
+
+        val power = Switch(this).apply {
+            text = "Activar"
+            textSize = 24f
+            setTextColor(Color.WHITE)
+            isChecked = Prefs.enabled(this@MainActivity)
+            setPadding(dp(16), dp(24), dp(16), dp(24))
+            setOnCheckedChangeListener { _, on ->
+                Prefs.setEnabled(this@MainActivity, on)
+                refreshService()
+            }
+        }
+        root.addView(power)
+
+        voiceLabel = text("", 22f)
+        root.addView(voiceLabel)
+        root.addView(seek(Prefs.voice(this)) { v ->
+            Prefs.setVoice(this, v)
+            updateLabels()
+            refreshService()
+        })
+
+        gainLabel = text("", 22f)
+        root.addView(gainLabel)
+        root.addView(seek(Prefs.gain(this)) { v ->
+            Prefs.setGain(this, v)
+            updateLabels()
+            refreshService()
+        })
+
+        val night = Switch(this).apply {
+            text = "Modo noche (iguala voces y explosiones)"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            isChecked = Prefs.night(this@MainActivity)
+            setPadding(dp(16), dp(24), dp(16), dp(24))
+            setOnCheckedChangeListener { _, on ->
+                Prefs.setNight(this@MainActivity, on)
+                refreshService()
+            }
+        }
+        root.addView(night)
+
+        root.addView(
+            text(
+                "Si no notas cambio: en los ajustes de sonido de la tele pon la salida " +
+                    "digital en PCM y desactiva Dolby/Passthrough, y en Netflix elige audio estéreo.",
+                16f
+            )
+        )
+
+        setContentView(root)
+        updateLabels()
+        power.requestFocus()
+    }
+
+    private fun updateLabels() {
+        voiceLabel.text = "Refuerzo de voces: ${Prefs.voice(this)}%"
+        gainLabel.text = "Volumen extra: ${Prefs.gain(this)}%"
+    }
+
+    private fun refreshService() {
+        val intent = Intent(this, AudioBoostService::class.java)
+        if (Prefs.enabled(this)) {
+            startForegroundService(intent)
+        } else {
+            stopService(intent)
+        }
+    }
+
+    private fun seek(initial: Int, onChange: (Int) -> Unit) = SeekBar(this).apply {
+        max = 100
+        progress = initial
+        keyProgressIncrement = 5
+        setPadding(dp(16), dp(16), dp(16), dp(16))
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                if (fromUser) onChange(p)
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+    }
+
+    private fun text(t: String, size: Float, bold: Boolean = false) = TextView(this).apply {
+        text = t
+        textSize = size
+        setTextColor(Color.WHITE)
+        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}
