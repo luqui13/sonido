@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 
@@ -30,7 +31,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#1B2A49"))
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(80), dp(40), dp(80), dp(40))
+            setPadding(dp(64), dp(16), dp(64), dp(32))
         }
 
         root.addView(text("Diálogo TV", 34f, bold = true))
@@ -72,7 +73,13 @@ class MainActivity : Activity() {
             )
         )
 
-        setContentView(root)
+        // Con scroll: si la pantalla es pequeña, el mando baja hasta el último botón
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#1B2A49"))
+            isFillViewport = true
+            addView(root)
+        }
+        setContentView(scroll)
         updateLabels()
         power.requestFocus()
     }
@@ -99,11 +106,11 @@ class MainActivity : Activity() {
         b.setTextColor(Color.WHITE)
         b.setAllCaps(false)
         b.isFocusable = true
-        b.setPadding(dp(16), dp(16), dp(16), dp(16))
+        b.setPadding(dp(16), dp(8), dp(16), dp(8))
         b.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(12) }
+        ).apply { topMargin = dp(6) }
 
         fun refresh() {
             b.text = if (state) "$label: ACTIVADO" else "$label: DESACTIVADO"
@@ -128,7 +135,7 @@ class MainActivity : Activity() {
         max = 100
         progress = initial
         keyProgressIncrement = 5
-        setPadding(dp(16), dp(16), dp(16), dp(16))
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                 if (fromUser) onChange(p)
@@ -143,7 +150,7 @@ class MainActivity : Activity() {
         textSize = size
         setTextColor(Color.WHITE)
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(dp(16), dp(12), dp(16), dp(12))
+        setPadding(dp(16), dp(6), dp(16), dp(6))
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
