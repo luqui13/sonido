@@ -4,12 +4,14 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
-import android.widget.Switch
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -32,18 +34,11 @@ class MainActivity : Activity() {
         }
 
         root.addView(text("Diálogo TV", 34f, bold = true))
-        root.addView(text("Refuerza las voces y sube el volumen de Netflix y de todo el sistema", 18f))
+        root.addView(text("Refuerza Netflix, Prime Video y todo el sistema. Por Manuel Real.", 18f))
 
-        val power = Switch(this).apply {
-            text = "Activar"
-            textSize = 24f
-            setTextColor(Color.WHITE)
-            isChecked = Prefs.enabled(this@MainActivity)
-            setPadding(dp(16), dp(24), dp(16), dp(24))
-            setOnCheckedChangeListener { _, on ->
-                Prefs.setEnabled(this@MainActivity, on)
-                refreshService()
-            }
+        val power = toggle("Activar", Prefs.enabled(this)) { on ->
+            Prefs.setEnabled(this, on)
+            refreshService()
         }
         root.addView(power)
 
@@ -63,18 +58,11 @@ class MainActivity : Activity() {
             refreshService()
         })
 
-        val night = Switch(this).apply {
-            text = "Modo noche (iguala voces y explosiones)"
-            textSize = 22f
-            setTextColor(Color.WHITE)
-            isChecked = Prefs.night(this@MainActivity)
-            setPadding(dp(16), dp(24), dp(16), dp(24))
-            setOnCheckedChangeListener { _, on ->
-                Prefs.setNight(this@MainActivity, on)
-                refreshService()
-            }
-        }
-        root.addView(night)
+        root.addView(text("Modo noche: baja las explosiones y sube las voces flojas", 16f))
+        root.addView(toggle("Modo noche", Prefs.night(this)) { on ->
+            Prefs.setNight(this, on)
+            refreshService()
+        })
 
         root.addView(
             text(
@@ -101,6 +89,39 @@ class MainActivity : Activity() {
         } else {
             stopService(intent)
         }
+    }
+
+    /** Botón grande con el texto ACTIVADO / DESACTIVADO, fácil de ver y de usar con el mando. */
+    private fun toggle(label: String, initial: Boolean, onChange: (Boolean) -> Unit): Button {
+        var state = initial
+        val b = Button(this)
+        b.textSize = 22f
+        b.setTextColor(Color.WHITE)
+        b.setAllCaps(false)
+        b.isFocusable = true
+        b.setPadding(dp(16), dp(16), dp(16), dp(16))
+        b.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) }
+
+        fun refresh() {
+            b.text = if (state) "$label: ACTIVADO" else "$label: DESACTIVADO"
+            val bg = GradientDrawable()
+            bg.cornerRadius = dp(12).toFloat()
+            bg.setColor(Color.parseColor(if (state) "#2E7D32" else "#455A64"))
+            if (b.isFocused) bg.setStroke(dp(4), Color.WHITE)
+            b.background = bg
+        }
+
+        b.setOnClickListener {
+            state = !state
+            refresh()
+            onChange(state)
+        }
+        b.setOnFocusChangeListener { _, _ -> refresh() }
+        refresh()
+        return b
     }
 
     private fun seek(initial: Int, onChange: (Int) -> Unit) = SeekBar(this).apply {
